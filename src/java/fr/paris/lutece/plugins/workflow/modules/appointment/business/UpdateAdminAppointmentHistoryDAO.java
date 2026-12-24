@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.appointment.business;
 
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,47 +51,28 @@ public class UpdateAdminAppointmentHistoryDAO implements IUpdateAdminAppointment
 {
     private static final String SQL_QUERY_FIND_BY_PRIMARY_KEY = "SELECT id_history,id_appointment,id_admin_user FROM workflow_task_update_admin_appointment WHERE id_update=?";
     private static final String SQL_QUERY_FIND_BY_ID_HISTORY = "SELECT id_update,id_history,id_appointment,id_admin_user FROM workflow_task_update_admin_appointment WHERE id_history=?";
-    private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_task_update_admin_appointment(id_update,id_history,id_appointment,id_admin_user) VALUES (?,?,?,?)";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_task_update_admin_appointment(id_history,id_appointment,id_admin_user) VALUES (?,?,?)";
     private static final String SQL_QUERY_DELETE = "DELETE FROM workflow_task_update_admin_appointment WHERE id_update = ? ";
     private static final String SQL_QUERY_DELETE_BY_ID_APPOINTMENT = "DELETE FROM workflow_task_update_admin_appointment WHERE id_appointment = ? ";
-    private static final String SQL_QUEERY_NEW_PRIMARY_KEY = "SELECT MAX(id_update) FROM workflow_task_update_admin_appointment";
-
-    /**
-     * Get a new primary key
-     * 
-     * @param plugin
-     *            The plugin
-     * @return The new value of the primary key
-     */
-    private int newPrimaryKey( Plugin plugin )
-    {
-        int nRes = 1;
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUEERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-            if ( daoUtil.next( ) )
-            {
-                nRes = daoUtil.getInt( 1 ) + 1;
-            }
-        }
-        return nRes;
-    }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public synchronized void create( UpdateAdminAppointmentHistory history, Plugin plugin )
+    public void create( UpdateAdminAppointmentHistory history, Plugin plugin )
     {
-        history.setIdUpdate( newPrimaryKey( plugin ) );
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
             int nIndex = 1;
-            daoUtil.setInt( nIndex++, history.getIdUpdate( ) );
             daoUtil.setInt( nIndex++, history.getIdHistory( ) );
             daoUtil.setInt( nIndex++, history.getIdAppointment( ) );
             daoUtil.setInt( nIndex, history.getIdAdminUser( ) );
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                history.setIdUpdate( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 

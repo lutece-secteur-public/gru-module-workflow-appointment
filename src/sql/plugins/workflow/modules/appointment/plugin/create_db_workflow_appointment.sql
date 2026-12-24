@@ -33,7 +33,7 @@ CREATE TABLE workflow_task_change_appointment_status_cf(
 );
 
 CREATE TABLE workflow_task_manual_app_notify(
-  id_notif INT NOT NULL,
+  id_notif INT AUTO_INCREMENT NOT NULL,
   id_history INT DEFAULT NULL,
   id_appointment INT DEFAULT NULL,
   email VARCHAR(255) DEFAULT NULL, 
@@ -69,7 +69,7 @@ CREATE TABLE workflow_task_update_appointment_cancel_cf(
 );
 
 CREATE TABLE workflow_task_update_admin_appointment(
-  id_update INT NOT NULL,
+  id_update INT AUTO_INCREMENT NOT NULL,
   id_history INT DEFAULT NULL,
   id_appointment INT DEFAULT NULL,
   id_admin_user INT DEFAULT NULL,

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.appointment.business;
 
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,52 +53,32 @@ public class ManualAppointmentNotificationHistoryDAO implements IManualAppointme
             + "FROM workflow_task_manual_app_notify WHERE id_notif=?";
     private static final String SQL_QUERY_FIND_BY_ID_HISTORY = "SELECT id_notif,id_history,id_appointment,email,subject,message "
             + "FROM workflow_task_manual_app_notify WHERE id_history=?";
-    private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_task_manual_app_notify( " + "id_notif,id_history,id_appointment,email,subject,message)"
-            + "VALUES (?,?,?,?,?,?)";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_task_manual_app_notify( " + "id_history,id_appointment,email,subject,message)"
+            + "VALUES (?,?,?,?,?)";
     private static final String SQL_QUERY_DELETE = "DELETE FROM workflow_task_manual_app_notify WHERE id_notif = ? ";
     private static final String SQL_QUERY_DELETE_BY_ID_HISTORY = "DELETE FROM workflow_task_manual_app_notify WHERE id_history = ? ";
     private static final String SQL_QUERY_DELETE_BY_ID_APPOINTMENT = "DELETE FROM workflow_task_manual_app_notify WHERE id_appointment = ? ";
-    private static final String SQL_QUEERY_NEW_PRIMARY_KEY = "SELECT MAX(id_notif) FROM workflow_task_manual_app_notify";
-
-    /**
-     * Get a new primary key
-     * 
-     * @param plugin
-     *            The plugin
-     * @return The new value of the primary key
-     */
-    private int newPrimaryKey( Plugin plugin )
-    {
-        int nRes = 1;
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUEERY_NEW_PRIMARY_KEY, plugin ) )
-        {
-            daoUtil.executeQuery( );
-            if ( daoUtil.next( ) )
-            {
-                nRes = daoUtil.getInt( 1 ) + 1;
-            }
-        }
-        return nRes;
-    }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public synchronized void create( ManualAppointmentNotificationHistory history, Plugin plugin )
+    public void create( ManualAppointmentNotificationHistory history, Plugin plugin )
     {
-        history.setIdManualNotif( newPrimaryKey( plugin ) );
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
             int nIndex = 1;
-            daoUtil.setInt( nIndex++, history.getIdManualNotif( ) );
             daoUtil.setInt( nIndex++, history.getIdHistory( ) );
             daoUtil.setInt( nIndex++, history.getIdAppointment( ) );
             daoUtil.setString( nIndex++, history.getEmailTo( ) );
             daoUtil.setString( nIndex++, history.getEmailSubject( ) );
             daoUtil.setString( nIndex, history.getEmailMessage( ) );
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                history.setIdManualNotif( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
