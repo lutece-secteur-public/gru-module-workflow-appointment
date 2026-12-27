@@ -57,7 +57,8 @@ import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistorySer
 import fr.paris.lutece.plugins.workflowcore.service.task.SimpleTask;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * TaskUpddateAppointment
@@ -66,6 +67,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
 @Named( "workflow-appointment.taskUpdateAppointment" )
 public class TaskUpdateAppointment extends SimpleTask
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private static final String PARAMETER_EMAIL = "email";
     private static final String PARAMETER_EMAIL_CONFIRMATION = "emailConfirm";
@@ -115,7 +117,7 @@ public class TaskUpdateAppointment extends SimpleTask
         }
         else
         {
-            AppLogService.error( "Appointment {} not updated: {}", appointmentDTO.getIdAppointment( ),
+            LOGGER.error( "Appointment {} not updated: {}", appointmentDTO.getIdAppointment( ),
                     listFormErrors.stream( ).map( GenericAttributeError::getErrorMessage ).collect( Collectors.joining( " | " ) ) );
         }
     }

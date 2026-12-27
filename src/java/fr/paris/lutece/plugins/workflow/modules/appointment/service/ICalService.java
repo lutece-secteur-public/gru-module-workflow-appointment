@@ -48,7 +48,8 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.plugins.appointment.business.appointment.Appointment;
 import fr.paris.lutece.plugins.appointment.web.dto.AppointmentDTO;
 import fr.paris.lutece.portal.service.mail.MailService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import java.io.FileInputStream;
@@ -86,6 +87,7 @@ import net.fortuna.ical4j.model.property.XProperty;
 @Named( "workflow-appointment.iCalService" )
 public class ICalService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // properties
     private static final String PROPERTY_MAIL_LIST_SEPARATOR = "mail.list.separator";
     private static final String PROPERTY_ICAL_PRODID = "workflow-appointment.ical.prodid";
@@ -135,12 +137,12 @@ public class ICalService
         }
         catch( FileNotFoundException ex )
         {
-            AppLogService.error( MSG_TIMEZONE_FILE_NOT_FOUND, ex );
+            LOGGER.error( MSG_TIMEZONE_FILE_NOT_FOUND, ex );
             return;
         }
         catch( IOException | ParserException ex )
         {
-            AppLogService.error( MSG_TIMEZONE_FILE_INCORRECT, ex );
+            LOGGER.error( MSG_TIMEZONE_FILE_INCORRECT, ex );
             return;
         }
 

@@ -67,7 +67,8 @@ import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 /**
@@ -78,6 +79,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 @ApplicationScoped
 public class UpdateAppointmentTaskComponent extends NoConfigTaskComponent
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // TEMPLATES
     private static final String TEMPLATE_TASK_FORM_BO = "admin/plugins/workflow/modules/appointment/task_update_appointment.html";
 
@@ -155,7 +157,7 @@ public class UpdateAppointmentTaskComponent extends NoConfigTaskComponent
             }
             catch( UserNotSignedException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
                 return null;
             }
         }

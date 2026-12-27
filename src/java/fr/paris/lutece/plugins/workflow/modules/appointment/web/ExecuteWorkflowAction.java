@@ -56,7 +56,8 @@ import fr.paris.lutece.portal.service.message.SiteMessage;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CryptoService;
@@ -69,6 +70,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named
 public class ExecuteWorkflowAction
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Parameters
     private static final String PARAMETER_ID_ACTION = "id_action";
     private static final String PARAMETER_ID_ADMIN_USER = "id_admin_user";
@@ -167,7 +169,7 @@ public class ExecuteWorkflowAction
             }
             catch( UserNotSignedException | AccessDeniedException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
             return AppointmentJspBean.getUrlExecuteWorkflowAction( request, strIdResource, strIdAction );
         }

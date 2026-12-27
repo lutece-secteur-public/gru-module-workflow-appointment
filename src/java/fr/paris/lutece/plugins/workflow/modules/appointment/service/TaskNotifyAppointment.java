@@ -52,7 +52,8 @@ import fr.paris.lutece.plugins.workflow.modules.appointment.provider.Appointment
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 /**
@@ -62,6 +63,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 @Named( "workflow-appointment.taskNotifyAppointment" )
 public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNotifyAppointmentConfig>
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Name of the bean of the config service of this task
      */
@@ -91,7 +93,7 @@ public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNot
         TaskNotifyAppointmentConfig config = _taskNotifyAppointmentConfigService.findByPrimaryKey( this.getId( ) );
         if ( config == null )
         {
-            AppLogService.error( "Error: No config for Task {}", this.getId( ) );
+            LOGGER.error( "Error: No config for Task {}", this.getId( ) );
             return;
         }
         AppointmentDTO appointment = AppointmentService.buildAppointmentDTOFromIdAppointment( resourceHistory.getIdResource( ) );
