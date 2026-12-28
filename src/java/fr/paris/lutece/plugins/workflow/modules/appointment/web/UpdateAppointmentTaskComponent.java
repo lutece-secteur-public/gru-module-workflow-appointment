@@ -157,7 +157,7 @@ public class UpdateAppointmentTaskComponent extends NoConfigTaskComponent
             }
             catch( UserNotSignedException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.debug( "The form of the task is not shown: the visitor is not signed in" );
                 return null;
             }
         }

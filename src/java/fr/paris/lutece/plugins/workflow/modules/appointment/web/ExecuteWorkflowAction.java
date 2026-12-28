@@ -169,7 +169,7 @@ public class ExecuteWorkflowAction
             }
             catch( UserNotSignedException | AccessDeniedException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The user of the workflow action cannot be registered", e );
             }
             return AppointmentJspBean.getUrlExecuteWorkflowAction( request, strIdResource, strIdAction );
         }

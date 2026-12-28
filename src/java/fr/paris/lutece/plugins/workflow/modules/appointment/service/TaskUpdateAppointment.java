@@ -35,7 +35,6 @@ package fr.paris.lutece.plugins.workflow.modules.appointment.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.Locale;
 
 import jakarta.enterprise.context.Dependent;
@@ -117,8 +116,7 @@ public class TaskUpdateAppointment extends SimpleTask
         }
         else
         {
-            LOGGER.error( "Appointment {} not updated: {}", appointmentDTO.getIdAppointment( ),
-                    listFormErrors.stream( ).map( GenericAttributeError::getErrorMessage ).collect( Collectors.joining( " | " ) ) );
+            LOGGER.warn( "The appointment {} is not updated: {} answer(s) refused", appointmentDTO.getIdAppointment( ), listFormErrors.size( ) );
         }
     }
 
