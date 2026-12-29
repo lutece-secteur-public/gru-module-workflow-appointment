@@ -162,16 +162,18 @@ public class TaskNotifyAdminAppointment extends AbstractTaskNotifyAppointment<Ta
      * @param appointment
      *            The appointment to get data from
      */
-    private void addAdminValuesToModel( HttpServletRequest request, Map<String, Object> model, TaskNotifyAdminAppointmentConfig notifyAppointmentDTO,
+    static void addAdminValuesToModel( HttpServletRequest request, Map<String, Object> model, TaskNotifyAdminAppointmentConfig notifyAppointmentDTO,
             AppointmentDTO appointment )
     {
         // The links are for the admin the mail is sent to: the admin of the configuration, else the admin of the appointment
         int nIdAdminUser = ( notifyAppointmentDTO.getIdAdminUser( ) > 0 ) ? notifyAppointmentDTO.getIdAdminUser( ) : appointment.getIdAdminUser( );
+        // The page of the links is in the front office, even when the action is done in the back office, which may have another url
+        String strBaseUrl = AppPathService.getProdUrl( request );
         // Add a URL to cancel the appointment through a Workflow Action
-        model.put( AppointmentWorkflowConstants.MARK_URL_CANCEL, ExecuteWorkflowAction.getExecuteWorkflowActionUrl( AppPathService.getBaseUrl( request ),
+        model.put( AppointmentWorkflowConstants.MARK_URL_CANCEL, ExecuteWorkflowAction.getExecuteWorkflowActionUrl( strBaseUrl,
                 notifyAppointmentDTO.getIdActionCancel( ), nIdAdminUser, appointment.getIdAppointment( ) ) );
         // Add a URL to validate the appointment through a Workflow Action
-        model.put( AppointmentWorkflowConstants.MARK_URL_VALIDATE, ExecuteWorkflowAction.getExecuteWorkflowActionUrl( AppPathService.getBaseUrl( request ),
+        model.put( AppointmentWorkflowConstants.MARK_URL_VALIDATE, ExecuteWorkflowAction.getExecuteWorkflowActionUrl( strBaseUrl,
                 notifyAppointmentDTO.getIdActionValidate( ), nIdAdminUser, appointment.getIdAppointment( ) ) );
     }
 }
