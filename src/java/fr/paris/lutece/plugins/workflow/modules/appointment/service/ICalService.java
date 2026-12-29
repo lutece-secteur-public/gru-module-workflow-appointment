@@ -49,11 +49,10 @@ import fr.paris.lutece.plugins.appointment.business.appointment.Appointment;
 import fr.paris.lutece.plugins.appointment.web.dto.AppointmentDTO;
 import fr.paris.lutece.portal.service.mail.MailService;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import net.fortuna.ical4j.data.CalendarBuilder;
 import net.fortuna.ical4j.data.ParserException;
@@ -87,7 +86,7 @@ import net.fortuna.ical4j.model.property.XProperty;
 @Named( "workflow-appointment.iCalService" )
 public class ICalService
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TIME_ZONE_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     // properties
     private static final String PROPERTY_MAIL_LIST_SEPARATOR = "mail.list.separator";
     private static final String PROPERTY_ICAL_PRODID = "workflow-appointment.ical.prodid";
@@ -97,9 +96,7 @@ public class ICalService
     // constants
     private static final String CONSTANT_MAILTO = "MAILTO:";
 
-    // messages
-    private static final String MSG_TIMEZONE_FILE_NOT_FOUND = "iCal default Time zone file not found";
-    private static final String MSG_TIMEZONE_FILE_INCORRECT = "iCal default Time zone file format problem";
+    private static final String KEY_TIME_ZONE = "timezone";
 
     /**
      * Send an appointment to a user by email.
@@ -122,8 +119,9 @@ public class ICalService
      *            The appointment
      * @param bCreate
      *            True to notify the creation of the appointment, false to notify its removal
+     * @return false if the e-mail was not sent, because the time zone file cannot be read
      */
-    public void sendAppointment( String strEmailAttendee, String strEmailOptionnal, String strSubject, String strBodyContent, String strLocation,
+    public boolean sendAppointment( String strEmailAttendee, String strEmailOptionnal, String strSubject, String strBodyContent, String strLocation,
             String strSenderName, String strSenderEmail, AppointmentDTO appointment, boolean bCreate )
     {
 
@@ -133,17 +131,17 @@ public class ICalService
         {
             String strRelativeWebPath = AppPropertiesService.getProperty( PROPERTY_RELATIVE_PATH_TO_TIME_ZONE_FILE );
             String absoluteTimeZoneFilePath = AppPathService.getAbsolutePathFromRelativePath( strRelativeWebPath );
-            iCalendar = builder.build( new FileInputStream( absoluteTimeZoneFilePath ) );
-        }
-        catch( FileNotFoundException ex )
-        {
-            LOGGER.error( MSG_TIMEZONE_FILE_NOT_FOUND, ex );
-            return;
+            try ( FileInputStream timeZoneFile = new FileInputStream( absoluteTimeZoneFilePath ) )
+            {
+                iCalendar = builder.build( timeZoneFile );
+            }
+            TIME_ZONE_ERRORS.end( KEY_TIME_ZONE );
         }
         catch( IOException | ParserException ex )
         {
-            LOGGER.error( MSG_TIMEZONE_FILE_INCORRECT, ex );
-            return;
+            TIME_ZONE_ERRORS.error( KEY_TIME_ZONE, "The iCal time zone file of the property " + PROPERTY_RELATIVE_PATH_TO_TIME_ZONE_FILE
+                    + " cannot be read: the notification of the appointment " + appointment.getIdAppointment( ) + " is not sent", ex );
+            return false;
         }
 
         TimeZoneRegistry registry = builder.getRegistry( );
@@ -203,6 +201,7 @@ public class ICalService
 
         MailService.sendMailCalendar( strEmailAttendee, strEmailOptionnal, null, strSenderName, strSenderEmail,
                 ( strSubject != null ) ? strSubject : StringUtils.EMPTY, strBodyContent, iCalendar.toString( ), bCreate );
+        return true;
     }
 
     /**

@@ -142,8 +142,11 @@ public abstract class AbstractTaskNotifyAppointment<T extends NotifyAppointmentD
         }
         if ( notifyAppointmentDTO.getSendICalNotif( ) )
         {
-            _iCalService.sendAppointment( strEmail, notifyAppointmentDTO.getRecipientsCc( ), strSubject, strContent, notifyAppointmentDTO.getLocation( ),
-                    notifyAppointmentDTO.getSenderName( ), notifyAppointmentDTO.getSenderEmail( ), appointment, notifyAppointmentDTO.getCreateNotif( ) );
+            if ( !_iCalService.sendAppointment( strEmail, notifyAppointmentDTO.getRecipientsCc( ), strSubject, strContent, notifyAppointmentDTO.getLocation( ),
+                    notifyAppointmentDTO.getSenderName( ), notifyAppointmentDTO.getSenderEmail( ), appointment, notifyAppointmentDTO.getCreateNotif( ) ) )
+            {
+                return null;
+            }
         }
         else
         {

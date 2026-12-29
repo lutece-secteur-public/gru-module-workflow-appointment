@@ -1,5 +1,7 @@
 package fr.paris.lutece.plugins.workflow.modules.appointment.service.archiver;
 
+import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
@@ -36,8 +38,34 @@ public class WorkflowAppointmentAnonymizeArchiveProcessingService extends Abstra
 	
 	public static final String BEAN_NAME = "workflow-appointment.workflowAppointmentAnonymizeArchiveProcessingService";
 
+	private static final RepeatedErrorLog NOT_ANONYMIZED = new RepeatedErrorLog( LogManager.getLogger( ) );
+
 	@Inject
 	private Instance<IAnonymizationService> _anonymizationServices;
+
+	/**
+	 * The form of the appointment asks for an anonymization, but no service handles its pattern: the appointment must not be archived, or the name, the
+	 * e-mail and the phone number of the user would stay for good
+	 */
+	@Override
+	public boolean canArchive( ResourceWorkflow resourceWorkflow )
+	{
+		Appointment appointment = AppointmentService.findAppointmentById( resourceWorkflow.getIdResource( ) );
+		Form form = appointment != null ? findForm( appointment ) : null;
+		if ( form == null || !form.isAnonymizable( ) || UserService.findUserById( appointment.getIdUser( ) ) == null )
+		{
+			return true;
+		}
+		String strKey = "pattern." + form.getIdForm( );
+		if ( getAnonymizationServiceByPattern( form.getAnonymizationPattern( ) ) == null )
+		{
+			NOT_ANONYMIZED.errorWithoutException( strKey, "The appointments of the form " + form.getIdForm( )
+					+ " are not anonymized nor archived: no service handles the anonymization pattern of the form, choose another one" );
+			return false;
+		}
+		NOT_ANONYMIZED.end( strKey );
+		return true;
+	}
 
 	@Override
 	public void archiveResource(ResourceWorkflow resourceWorkflow)
@@ -50,10 +78,25 @@ public class WorkflowAppointmentAnonymizeArchiveProcessingService extends Abstra
 		}
 	}
 	
+	private static Form findForm( Appointment appointment )
+	{
+		List<Slot> slotList = SlotService.findListSlotByIdAppointment( appointment.getIdAppointment( ) );
+		return ( slotList != null && !slotList.isEmpty( ) ) ? FormService.findFormLightByPrimaryKey( slotList.get( 0 ).getIdForm( ) ) : null;
+	}
+
 	private void anonymizeUserInfos(Appointment appointment)
 	{
-		List<Slot> slotList = SlotService.findListSlotByIdAppointment(appointment.getIdAppointment());
-		Form form = (slotList != null && !slotList.isEmpty()) ? FormService.findFormLightByPrimaryKey(slotList.get(0).getIdForm()) : null;
+		Form form = findForm( appointment );
+		if ( form == null )
+		{
+			NOT_ANONYMIZED.warnWithoutException( "slot", "The user of the appointment " + appointment.getIdAppointment( )
+					+ " is not anonymized: the appointment has no slot or no form" );
+		}
+		else if ( !form.isAnonymizable( ) )
+		{
+			NOT_ANONYMIZED.warnWithoutException( "form." + form.getIdForm( ), "The user of the appointment " + appointment.getIdAppointment( )
+					+ " is not anonymized: the anonymization is not active in the form " + form.getIdForm( ) );
+		}
 		User user = UserService.findUserById( appointment.getIdUser( ) );
 		if (user != null && form != null && form.isAnonymizable())
 		{

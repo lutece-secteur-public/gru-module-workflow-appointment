@@ -53,7 +53,7 @@ import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 /**
@@ -63,7 +63,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 @Named( "workflow-appointment.taskNotifyAppointment" )
 public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNotifyAppointmentConfig>
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog NOT_NOTIFIED = new RepeatedErrorLog( LogManager.getLogger( ) );
     /**
      * Name of the bean of the config service of this task
      */
@@ -93,7 +93,8 @@ public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNot
         TaskNotifyAppointmentConfig config = _taskNotifyAppointmentConfigService.findByPrimaryKey( this.getId( ) );
         if ( config == null )
         {
-            LOGGER.error( "Error: No config for Task {}", this.getId( ) );
+            NOT_NOTIFIED.errorWithoutException( "config." + getId( ),
+                    "Workflow task " + getId( ) + ": the notification is not configured, nobody is notified (resource history " + nIdResourceHistory + ")" );
             return;
         }
         AppointmentDTO appointment = AppointmentService.buildAppointmentDTOFromIdAppointment( resourceHistory.getIdResource( ) );
@@ -127,9 +128,11 @@ public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNot
 
         if ( StringUtils.isBlank( strEmail ) )
         {
-            LOGGER.debug( "Workflow task {}: the appointment {} has no address to notify", getId( ), appointment.getIdAppointment( ) );
+            NOT_NOTIFIED.warnWithoutException( "address." + getId( ), "Workflow task " + getId( ) + ": no " + ( config.getIsSms( ) ? "phone number" : "e-mail address" )
+                    + " for the appointment " + appointment.getIdAppointment( ) + ", the user is not notified" );
             return;
         }
+        NOT_NOTIFIED.end( "address." + getId( ) );
 
         Locale lEmailLocale = locale;
         if ( !sServerMailLang.isEmpty( ) )

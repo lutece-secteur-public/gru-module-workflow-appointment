@@ -34,6 +34,8 @@
 package fr.paris.lutece.plugins.workflow.modules.appointment.service.archiver;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -100,5 +102,32 @@ public class WorkflowAppointmentResourceArchiverTest
         Field field = WorkflowAppointmentResourceArchiver.class.getDeclaredField( strName );
         field.setAccessible( true );
         field.set( bean, service );
+    }
+
+    /**
+     * Only the anonymization of an appointment is checked before the archiving
+     */
+    @Test
+    public void testCanArchive( ) throws ReflectiveOperationException
+    {
+        WorkflowAppointmentResourceArchiver archiver = createArchiver( new ArrayList<>( ) );
+        setField( archiver, "_anonymizeArchiveProcessingService", new IArchiveProcessingService( )
+        {
+            @Override
+            public void archiveResource( ResourceWorkflow resourceWorkflow )
+            {
+                // not called
+            }
+
+            @Override
+            public boolean canArchive( ResourceWorkflow resourceWorkflow )
+            {
+                return false;
+            }
+        } );
+
+        assertFalse( archiver.canArchive( ArchivalType.ANONYMIZE, resource( Appointment.APPOINTMENT_RESOURCE_TYPE ) ) );
+        assertTrue( archiver.canArchive( ArchivalType.DELETE, resource( Appointment.APPOINTMENT_RESOURCE_TYPE ) ) );
+        assertTrue( archiver.canArchive( ArchivalType.ANONYMIZE, resource( "FORMS_FORM_RESPONSE" ) ) );
     }
 }

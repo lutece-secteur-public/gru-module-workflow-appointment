@@ -25,6 +25,16 @@ public class WorkflowAppointmentResourceArchiver implements IResourceArchiver {
     private IArchiveProcessingService _deleteArchiveProcessingService;
 
 	@Override
+	public boolean canArchive( ArchivalType archivalType, ResourceWorkflow resourceWorkflow )
+	{
+		if ( resourceWorkflow == null || !Appointment.APPOINTMENT_RESOURCE_TYPE.equals( resourceWorkflow.getResourceType( ) ) )
+		{
+			return true;
+		}
+		return archivalType != ArchivalType.ANONYMIZE || _anonymizeArchiveProcessingService.canArchive( resourceWorkflow );
+	}
+
+	@Override
 	public void archiveResource(ArchivalType archivalType, ResourceWorkflow resourceWorkflow) {
 		// The archive task calls every archiver for each archived resource: only the appointments are handled here, the id of a
 		// resource of another type (a forms response...) would delete or anonymize the appointment that has the same id
