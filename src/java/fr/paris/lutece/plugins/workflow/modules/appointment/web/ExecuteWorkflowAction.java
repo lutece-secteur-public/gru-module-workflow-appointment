@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.appointment.web;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Calendar;
@@ -148,6 +149,7 @@ public class ExecuteWorkflowAction
 
                 if ( calendar.getTimeInMillis( ) > lTimestamp )
                 {
+                    SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, SecurityRefusalLog.REASON_EXPIRED_LINK, null, request, "appointment:" + nIdResource + ",action:" + nIdAction );
                     SiteMessageService.setMessage( request, ERROR_MESSAGE_ACCESS_DENIED, SiteMessage.TYPE_ERROR );
 
                     return null;
@@ -158,6 +160,7 @@ public class ExecuteWorkflowAction
 
             if ( ( user == null ) || !isSameKey( strComputedKey, strKey ) )
             {
+                SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, "invalid_link", null, request, "appointment:" + nIdResource + ",action:" + nIdAction );
                 SiteMessageService.setMessage( request, ERROR_MESSAGE_ACCESS_DENIED, SiteMessage.TYPE_ERROR );
 
                 return null;
