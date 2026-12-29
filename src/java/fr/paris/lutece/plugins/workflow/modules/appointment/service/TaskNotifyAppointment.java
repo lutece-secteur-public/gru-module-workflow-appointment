@@ -132,7 +132,6 @@ public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNot
                     + " for the appointment " + appointment.getIdAppointment( ) + ", the user is not notified" );
             return;
         }
-        NOT_NOTIFIED.end( "address." + getId( ) );
 
         Locale lEmailLocale = locale;
         if ( !sServerMailLang.isEmpty( ) )
