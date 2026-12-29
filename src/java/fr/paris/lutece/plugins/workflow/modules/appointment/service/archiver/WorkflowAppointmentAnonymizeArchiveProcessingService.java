@@ -1,6 +1,7 @@
 package fr.paris.lutece.plugins.workflow.modules.appointment.service.archiver;
 
 import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 
@@ -95,7 +96,8 @@ public class WorkflowAppointmentAnonymizeArchiveProcessingService extends Abstra
 		else if ( !form.isAnonymizable( ) )
 		{
 			NOT_ANONYMIZED.warnWithoutException( "form." + form.getIdForm( ), "The user of the appointment " + appointment.getIdAppointment( )
-					+ " is not anonymized: the anonymization is not active in the form " + form.getIdForm( ) );
+					+ " keeps its name, e-mail and phone number: the archive task asks for an anonymization, but it is not active in the form " + form.getIdForm( )
+					+ " (" + SecurityUtil.logForgingProtect( form.getTitle( ) ) + "). Activate it in the parameters of the form, or change the archive task" );
 		}
 		User user = UserService.findUserById( appointment.getIdUser( ) );
 		if (user != null && form != null && form.isAnonymizable())
