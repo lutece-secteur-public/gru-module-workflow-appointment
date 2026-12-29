@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.appointment.service;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.Locale;
 
 import jakarta.enterprise.context.Dependent;
@@ -58,6 +61,8 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 @Named( "workflow-appointment.taskChangeAppointmentStatus" )
 public class TaskChangeAppointmentStatus extends SimpleTask
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+
     /**
      * Name of the bean of the config service of this task
      */
@@ -82,6 +87,11 @@ public class TaskChangeAppointmentStatus extends SimpleTask
     {
         ResourceHistory resourceHistory = _resourceHistoryService.findByPrimaryKey( nIdResourceHistory );
         TaskChangeAppointmentStatusConfig config = _taskChangeAppointmentStatusConfigService.findByPrimaryKey( this.getId( ) );
+
+        if ( config == null )
+        {
+            LOGGER.warn( "Workflow task {}: the new status is not configured, the appointment is not changed", getId( ) );
+        }
 
         if ( ( config != null ) && ( resourceHistory != null ) && Appointment.APPOINTMENT_RESOURCE_TYPE.equals( resourceHistory.getResourceType( ) ) )
         {

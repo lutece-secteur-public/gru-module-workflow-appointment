@@ -127,6 +127,7 @@ public class TaskNotifyAppointment extends AbstractTaskNotifyAppointment<TaskNot
 
         if ( StringUtils.isBlank( strEmail ) )
         {
+            LOGGER.debug( "Workflow task {}: the appointment {} has no address to notify", getId( ), appointment.getIdAppointment( ) );
             return;
         }
 
