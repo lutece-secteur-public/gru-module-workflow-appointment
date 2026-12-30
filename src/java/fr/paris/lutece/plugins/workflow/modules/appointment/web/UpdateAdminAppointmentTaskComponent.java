@@ -46,7 +46,6 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.plugins.appointment.business.appointment.Appointment;
 import fr.paris.lutece.plugins.appointment.service.AppointmentService;
 import fr.paris.lutece.plugins.workflow.modules.appointment.business.UpdateAdminAppointmentHistory;
 import fr.paris.lutece.plugins.workflow.modules.appointment.business.UpdateAdminAppointmentHistoryHome;
@@ -139,9 +138,7 @@ public class UpdateAdminAppointmentTaskComponent extends NoConfigTaskComponent
         {
             return AdminMessageService.getMessageUrl( request, MESSAGE_MANDATORY_FIELD, AdminMessage.TYPE_STOP );
         }
-        Appointment appointment = AppointmentService.findAppointmentById( nIdResource );
-        appointment.setIdAdminUser( nIdAdminUser );
-        AppointmentService.updateAppointment( appointment );
+        AppointmentService.updateAdminUser( nIdResource, nIdAdminUser );
         return null;
     }
 

@@ -40,8 +40,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
-import fr.paris.lutece.plugins.appointment.business.appointment.Appointment;
-import fr.paris.lutece.plugins.appointment.business.appointment.AppointmentHome;
 import fr.paris.lutece.plugins.appointment.service.AppointmentService;
 import fr.paris.lutece.plugins.workflow.modules.appointment.business.TaskUpdateAppointmentCancelActionConfig;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
@@ -80,11 +78,8 @@ public class TaskUpdateAppointmentCancelReportAction extends SimpleTask
     {
         ResourceHistory resourceHistory = _resourceHistoryService.findByPrimaryKey( nIdResourceHistory );
         TaskUpdateAppointmentCancelActionConfig config = _taskUpdateAppointmentCancelActionConfigService.findByPrimaryKey( this.getId( ) );
-        Appointment appointment = AppointmentService.findAppointmentById( resourceHistory.getIdResource( ) );
-        appointment.setIdActionCancelled( config.getIdActionCancel( ) );
-        appointment.setIdActionReported( config.getIdActionReport( ) );
-
-        AppointmentHome.update( appointment );
+        // Only these columns: the task may run on an appointment that is cancelled meanwhile, or already
+        AppointmentService.updateCancelAndReportActions( resourceHistory.getIdResource( ), config.getIdActionCancel( ), config.getIdActionReport( ) );
     }
 
     /**
