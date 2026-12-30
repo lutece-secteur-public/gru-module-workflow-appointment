@@ -49,14 +49,10 @@ import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.appointment.web.AppointmentJspBean;
 import fr.paris.lutece.plugins.workflow.modules.appointment.service.WorkflowAppointmentPlugin;
-import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
-import fr.paris.lutece.portal.service.admin.AccessDeniedException;
-import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.message.SiteMessage;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
-import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -87,13 +83,15 @@ public class ExecuteWorkflowAction
 
     // Error
     private static final String ERROR_MESSAGE_ACCESS_DENIED = "portal.site.message.pageAccessDenied";
+    private static final String REASON_INVALID_LINK = "invalid_link";
 
     // Constants
     private static final String KEY_SEPARATOR = ":";
-    private static final int DEFAULT_LIMIT_TIME_VALIDITY = 30;
+    private static final int DEFAULT_LIMIT_TIME_VALIDITY = 3;
 
     /**
-     * Do check if the given key is valid. If it is valid, then the user is redirected to a page to execute a workflow action.
+     * Do check if the given key is valid. If it is valid, then the user is redirected to the back office page that executes the workflow action. That page
+     * asks the administrator to sign in if needed, checks the rights of the administrator who is signed in, and asks for a confirmation.
      * 
      * @param request
      *            The request
@@ -127,19 +125,25 @@ public class ExecuteWorkflowAction
                 && StringUtils.isNumeric( strTimestamp ) && StringUtils.isNotEmpty( strIdResource ) && StringUtils.isNumeric( strIdResource )
                 && StringUtils.isNotEmpty( strKey ) && StringUtils.isNotEmpty( strIdAdminUser ) && StringUtils.isNumeric( strIdAdminUser ) )
         {
-            int nIdAction = Integer.parseInt( strIdAction );
+            int nIdAction;
+            int nIdAdminUser;
+            int nIdResource;
+            long lTimestamp;
 
-            long lTimestamp = Long.parseLong( strTimestamp );
-            int nIdResource = Integer.parseInt( strIdResource );
-
-            AdminUser user = null;
-            int nIdAdminUser = Integer.parseInt( strIdAdminUser );
-
-            if ( nIdAdminUser > 0 )
+            try
             {
-                user = AdminUserHome.findByPrimaryKey( nIdAdminUser );
+                nIdAction = Integer.parseInt( strIdAction );
+                nIdAdminUser = Integer.parseInt( strIdAdminUser );
+                nIdResource = Integer.parseInt( strIdResource );
+                lTimestamp = Long.parseLong( strTimestamp );
+            }
+            catch( NumberFormatException e )
+            {
+                // more digits than an identifier has
+                return refuse( request, REASON_INVALID_LINK, null );
             }
 
+            String strTarget = "appointment:" + nIdResource + ",action:" + nIdAction;
             int nLinkLimitValidity = AppPropertiesService.getPropertyInt( PROPERTY_LINKS_LIMIT_VALIDITY, DEFAULT_LIMIT_TIME_VALIDITY );
 
             if ( nLinkLimitValidity > 0 )
@@ -149,34 +153,41 @@ public class ExecuteWorkflowAction
 
                 if ( calendar.getTimeInMillis( ) > lTimestamp )
                 {
-                    SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, SecurityRefusalLog.REASON_EXPIRED_LINK, null, request, "appointment:" + nIdResource + ",action:" + nIdAction );
-                    SiteMessageService.setMessage( request, ERROR_MESSAGE_ACCESS_DENIED, SiteMessage.TYPE_ERROR );
-
-                    return null;
+                    return refuse( request, SecurityRefusalLog.REASON_EXPIRED_LINK, strTarget );
                 }
             }
 
             String strComputedKey = computeAuthenticationKey( nIdAction, nIdAdminUser, lTimestamp, nIdResource );
 
-            if ( ( user == null ) || !isSameKey( strComputedKey, strKey ) )
+            if ( !isSameKey( strComputedKey, strKey ) || nIdAdminUser <= 0 || AdminUserHome.findByPrimaryKey( nIdAdminUser ) == null )
             {
-                SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, "invalid_link", null, request, "appointment:" + nIdResource + ",action:" + nIdAction );
-                SiteMessageService.setMessage( request, ERROR_MESSAGE_ACCESS_DENIED, SiteMessage.TYPE_ERROR );
-
-                return null;
+                return refuse( request, REASON_INVALID_LINK, strTarget );
             }
 
-            try
-            {
-                AdminAuthenticationService.getInstance( ).registerUser( request, user );
-            }
-            catch( UserNotSignedException | AccessDeniedException e )
-            {
-                LOGGER.error( "The user of the workflow action cannot be registered", e );
-            }
+            LOGGER.info( "Link to the action {} of the appointment {}, sent to the administrator {}: accepted", nIdAction, nIdResource, nIdAdminUser );
+
             return AppointmentJspBean.getUrlExecuteWorkflowAction( request, strIdResource, strIdAction );
         }
 
+        return refuse( request, REASON_INVALID_LINK, null );
+    }
+
+    /**
+     * Refuse a link: write it in the security log and show the access denied message
+     *
+     * @param request
+     *            The request
+     * @param strReason
+     *            The reason of the refusal
+     * @param strTarget
+     *            The appointment and the action of the link, null if they cannot be read
+     * @return null, never reached: the message is an exception
+     * @throws SiteMessageException
+     *             The message to display
+     */
+    private static String refuse( HttpServletRequest request, String strReason, String strTarget ) throws SiteMessageException
+    {
+        SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, strReason, null, request, strTarget );
         SiteMessageService.setMessage( request, ERROR_MESSAGE_ACCESS_DENIED, SiteMessage.TYPE_ERROR );
 
         return null;
@@ -190,7 +201,7 @@ public class ExecuteWorkflowAction
      * @param nIdWorkflowAction
      *            The id of the workflow action to execute
      * @param nIdAdminUser
-     *            The id of the action user that execute the action
+     *            The id of the administrator the link is sent to
      * @param nIdResource
      *            The id of the appointment to execute the workflow action on
      * @return The URL
@@ -214,7 +225,7 @@ public class ExecuteWorkflowAction
      * @param nIdAction
      *            The id of the action to execute
      * @param nIdAdminUser
-     *            The id of the admin user that will execute the action
+     *            The id of the administrator the link is sent to
      * @param nTimestamp
      *            The timestamp used when the link was created
      * @param nIdResource
